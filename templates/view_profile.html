@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ profile.full_name if profile else user.username }} — TalentBridge{% endblock %}
+{% block extra_css %}
+<style>
+.profile-view-header { background:linear-gradient(135deg,rgba(108,99,255,0.1),rgba(67,233,123,0.05)); border:1px solid var(--border); border-radius:20px; padding:2rem; margin-bottom:2rem; display:flex; gap:1.5rem; align-items:flex-start; flex-wrap:wrap; }
+.avatar-xl { width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-family:'Syne',sans-serif; font-size:2rem; font-weight:700; flex-shrink:0; }
+.info-section { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.5rem; margin-bottom:1rem; }
+.info-section h3 { font-size:.9rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:1rem; display:flex; align-items:center; gap:.5rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container" style="max-width:760px">
+  <div style="margin-bottom:1.5rem">
+    <a href="javascript:history.back()" style="color:var(--muted);font-size:.9rem"><i class="fas fa-arrow-left"></i> Back</a>
+  </div>
+
+  <div class="profile-view-header">
+    <div class="avatar-xl">{{ user.username[0].upper() }}</div>
+    <div style="flex:1">
+      <h1 style="font-size:1.8rem;font-weight:800;margin-bottom:.3rem">{{ profile.full_name if profile and profile.full_name else user.username }}</h1>
+      <div style="color:var(--muted);font-size:.9rem;margin-bottom:.8rem">@{{ user.username }}</div>
+      <div style="display:flex;gap:1.2rem;flex-wrap:wrap;font-size:.85rem;color:var(--muted)">
+        {% if profile and profile.location %}<span><i class="fas fa-map-marker-alt"></i> {{ profile.location }}</span>{% endif %}
+        {% if profile and profile.email %}<span><i class="fas fa-envelope"></i> {{ profile.email }}</span>{% endif %}
+        {% if profile and profile.phone %}<span><i class="fas fa-phone"></i> {{ profile.phone }}</span>{% endif %}
+      </div>
+      {% if profile and profile.linkedin or profile and profile.portfolio %}
+      <div style="display:flex;gap:.8rem;margin-top:.8rem;flex-wrap:wrap">
+        {% if profile.linkedin %}<a href="{{ profile.linkedin }}" target="_blank" class="btn btn-outline btn-sm"><i class="fab fa-linkedin"></i> LinkedIn</a>{% endif %}
+        {% if profile.portfolio %}<a href="{{ profile.portfolio }}" target="_blank" class="btn btn-outline btn-sm"><i class="fas fa-globe"></i> Portfolio</a>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if not profile %}
+  <div style="text-align:center;padding:3rem;color:var(--muted)">
+    <i class="fas fa-user-slash" style="font-size:2rem;opacity:.3;display:block;margin-bottom:1rem"></i>
+    <p>This user hasn't set up their profile yet.</p>
+  </div>
+  {% else %}
+    {% if profile.bio %}
+    <div class="info-section">
+      <h3><i class="fas fa-user"></i> About</h3>
+      <p style="color:var(--muted);line-height:1.7">{{ profile.bio }}</p>
+    </div>
+    {% endif %}
+    {% if profile.skills %}
+    <div class="info-section">
+      <h3><i class="fas fa-tools"></i> Skills</h3>
+      <div>{% for s in profile.skills.split(',') %}
+        <span style="display:inline-block;margin:.3rem .3rem 0 0;padding:5px 14px;background:rgba(108,99,255,0.1);color:var(--accent);border-radius:20px;font-size:.85rem">{{ s.strip() }}</span>
+        {% endfor %}</div>
+    </div>
+    {% endif %}
+    {% if profile.experience %}
+    <div class="info-section">
+      <h3><i class="fas fa-briefcase"></i> Experience</h3>
+      <p style="color:var(--muted);line-height:1.7;white-space:pre-wrap">{{ profile.experience }}</p>
+    </div>
+    {% endif %}
+    {% if profile.education %}
+    <div class="info-section">
+      <h3><i class="fas fa-graduation-cap"></i> Education</h3>
+      <p style="color:var(--muted);line-height:1.7;white-space:pre-wrap">{{ profile.education }}</p>
+    </div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

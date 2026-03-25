@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — TalentBridge{% endblock %}
+{% block extra_css %}
+<style>
+.dash-header { background:linear-gradient(135deg,rgba(108,99,255,0.1),rgba(255,101,132,0.05)); border:1px solid var(--border); border-radius:20px; padding:2rem; margin-bottom:2rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; }
+.avatar { width:56px; height:56px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-family:'Syne',sans-serif; font-size:1.3rem; font-weight:700; flex-shrink:0; }
+.stat-mini { background:var(--surface2); border-radius:10px; padding:.8rem 1.2rem; text-align:center; }
+.stat-mini-num { font-family:'Syne',sans-serif; font-size:1.5rem; font-weight:800; }
+.stat-mini-lbl { color:var(--muted); font-size:.78rem; }
+.job-manage-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.4rem; transition:var(--transition); }
+.job-manage-card:hover { border-color:rgba(108,99,255,0.3); }
+.job-manage-card.inactive { opacity:.6; }
+.toggle-btn { padding:5px 12px; border-radius:6px; font-size:.78rem; font-weight:600; cursor:pointer; border:none; }
+.toggle-active { background:rgba(67,233,123,0.15); color:#43e97b; }
+.toggle-inactive { background:rgba(255,107,107,0.15); color:#ff6b6b; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dash-header">
+    <div style="display:flex;align-items:center;gap:1rem">
+      <div class="avatar">{{ session.username[0].upper() }}</div>
+      <div>
+        <div style="font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Job Poster</div>
+        <h2 style="font-size:1.3rem;font-weight:700">{{ session.username }}</h2>
+        <div style="color:var(--muted);font-size:.88rem">Managing your job postings</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:1rem;flex-wrap:wrap">
+      <div class="stat-mini"><div class="stat-mini-num">{{ jobs|length }}</div><div class="stat-mini-lbl">Total Jobs</div></div>
+      <div class="stat-mini"><div class="stat-mini-num">{{ jobs|selectattr('is_active','eq',1)|list|length }}</div><div class="stat-mini-lbl">Active</div></div>
+      <div class="stat-mini"><div class="stat-mini-num">{{ total_apps }}</div><div class="stat-mini-lbl">Applications</div></div>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem">
+    <div>
+      <h2 style="font-size:1.4rem;font-weight:700">My Job Postings</h2>
+      <p style="color:var(--muted);font-size:.88rem">Manage and track your posted positions</p>
+    </div>
+    <a href="{{ url_for('post_job') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Post New Job</a>
+  </div>
+
+  {% if jobs %}
+  <div style="display:flex;flex-direction:column;gap:1rem">
+  {% for job in jobs %}
+  <div class="job-manage-card {% if not job.is_active %}inactive{% endif %}">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem">
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-bottom:.5rem">
+          <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.05rem">{{ job.title }}</span>
+          <span class="tag tag-{{ job.job_type.lower().replace(' ','-') }}">{{ job.job_type }}</span>
+          {% if not job.is_active %}<span class="tag" style="background:rgba(255,107,107,0.1);color:#ff6b6b">Inactive</span>{% endif %}
+        </div>
+        <div style="color:var(--accent);font-weight:500;font-size:.9rem;margin-bottom:.4rem">{{ job.company }}</div>
+        <div style="color:var(--muted);font-size:.83rem;display:flex;gap:1rem;flex-wrap:wrap">
+          <span><i class="fas fa-map-marker-alt"></i> {{ job.location }}</span>
+          {% if job.salary %}<span><i class="fas fa-money-bill"></i> {{ job.salary }}</span>{% endif %}
+          <span><i class="fas fa-calendar"></i> {{ job.created_at[:10] }}</span>
+          {% if job.deadline %}<span><i class="fas fa-clock"></i> Deadline: {{ job.deadline }}</span>{% endif %}
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:.8rem;flex-wrap:wrap">
+        <div style="text-align:center;background:var(--surface2);border-radius:10px;padding:.6rem 1rem">
+          <div style="font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800">{{ job.app_count }}</div>
+          <div style="color:var(--muted);font-size:.75rem">Applicants</div>
+        </div>
+        <a href="{{ url_for('job_applicants', job_id=job.id) }}" class="btn btn-outline btn-sm"><i class="fas fa-users"></i> View Applicants</a>
+        <form method="post" action="{{ url_for('toggle_job', job_id=job.id) }}" style="display:inline">
+          <button type="submit" class="toggle-btn {% if job.is_active %}toggle-active{% else %}toggle-inactive{% endif %}">
+            <i class="fas fa-{% if job.is_active %}pause{% else %}play{% endif %}"></i>
+            {% if job.is_active %}Active{% else %}Inactive{% endif %}
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:4rem;color:var(--muted)">
+    <i class="fas fa-briefcase" style="font-size:3rem;opacity:.3;display:block;margin-bottom:1rem"></i>
+    <h3>No jobs posted yet</h3>
+    <p>Start attracting talent by posting your first job</p>
+    <a href="{{ url_for('post_job') }}" class="btn btn-primary" style="margin-top:1rem"><i class="fas fa-plus"></i> Post a Job</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

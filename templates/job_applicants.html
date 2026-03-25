@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Applicants — {{ job.title }}{% endblock %}
+{% block extra_css %}
+<style>
+.applicant-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.4rem; transition:var(--transition); }
+.applicant-card:hover { border-color:rgba(108,99,255,0.3); }
+.avatar-sm { width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-family:'Syne',sans-serif; font-weight:700; font-size:1rem; flex-shrink:0; }
+.cover-letter-preview { background:var(--surface2); border-radius:8px; padding:.8rem 1rem; color:var(--muted); font-size:.85rem; line-height:1.6; margin-top:.8rem; max-height:80px; overflow:hidden; position:relative; }
+.cover-letter-preview::after { content:''; position:absolute; bottom:0; left:0; right:0; height:30px; background:linear-gradient(transparent,var(--surface2)); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container">
+  <div style="margin-bottom:1.5rem">
+    <a href="{{ url_for('dashboard') }}" style="color:var(--muted);font-size:.9rem"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+  </div>
+
+  <div class="card" style="margin-bottom:2rem;background:linear-gradient(135deg,rgba(108,99,255,0.08),rgba(255,101,132,0.04))">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem">
+      <div>
+        <div style="font-size:.8rem;color:var(--muted);margin-bottom:.3rem">Applicants for</div>
+        <h1 style="font-size:1.6rem;font-weight:800;margin-bottom:.3rem">{{ job.title }}</h1>
+        <div style="color:var(--accent);font-weight:500">{{ job.company }}</div>
+        <div style="color:var(--muted);font-size:.85rem;margin-top:.4rem"><i class="fas fa-map-marker-alt"></i> {{ job.location }}</div>
+      </div>
+      <div style="background:var(--surface2);border-radius:12px;padding:1rem 1.5rem;text-align:center">
+        <div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800">{{ applicants|length }}</div>
+        <div style="color:var(--muted);font-size:.8rem">Total Applicants</div>
+      </div>
+    </div>
+  </div>
+
+  {% if applicants %}
+  <div style="display:flex;flex-direction:column;gap:1rem">
+  {% for app in applicants %}
+  <div class="applicant-card">
+    <div style="display:flex;align-items:flex-start;gap:1rem;flex-wrap:wrap">
+      <div class="avatar-sm">{{ app.username[0].upper() }}</div>
+      <div style="flex:1;min-width:200px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.5rem">
+          <div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem">{{ app.full_name or app.username }}</div>
+            <div style="color:var(--muted);font-size:.83rem">@{{ app.username }}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:.8rem">
+            <span class="status status-{{ app.status }}">{{ app.status.title() }}</span>
+            <form method="post" action="{{ url_for('update_app_status', app_id=app.id) }}" style="display:flex;gap:.4rem">
+              <select name="status" style="padding:5px 8px;font-size:.8rem;width:auto">
+                {% for s in ['pending','reviewed','shortlisted','rejected'] %}
+                <option value="{{ s }}" {{ 'selected' if app.status==s }}>{{ s.title() }}</option>
+                {% endfor %}
+              </select>
+              <button class="btn btn-primary btn-sm" type="submit">Update</button>
+            </form>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:1rem;flex-wrap:wrap;color:var(--muted);font-size:.82rem;margin-top:.5rem">
+          {% if app.email %}<span><i class="fas fa-envelope"></i> {{ app.email }}</span>{% endif %}
+          {% if app.phone %}<span><i class="fas fa-phone"></i> {{ app.phone }}</span>{% endif %}
+          {% if app.location %}<span><i class="fas fa-map-marker-alt"></i> {{ app.location }}</span>{% endif %}
+          <span><i class="fas fa-calendar"></i> Applied {{ app.applied_at[:10] }}</span>
+        </div>
+
+        {% if app.skills %}
+        <div style="margin-top:.6rem">
+          {% for s in app.skills.split(',')[:6] %}
+          <span style="display:inline-block;margin:.2rem .2rem 0 0;padding:2px 8px;background:rgba(108,99,255,0.1);color:var(--accent);border-radius:20px;font-size:.75rem">{{ s.strip() }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if app.cover_letter %}
+        <div class="cover-letter-preview">{{ app.cover_letter }}</div>
+        {% endif %}
+
+        <div style="margin-top:.8rem;display:flex;gap:.5rem">
+          <a href="{{ url_for('view_profile', user_id=app.applicant_id) }}" class="btn btn-outline btn-sm"><i class="fas fa-user"></i> View Profile</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:4rem;color:var(--muted)">
+    <i class="fas fa-users" style="font-size:3rem;opacity:.3;display:block;margin-bottom:1rem"></i>
+    <h3>No applicants yet</h3>
+    <p>Applications will appear here once people apply</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

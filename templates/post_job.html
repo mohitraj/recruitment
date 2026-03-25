@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Post a Job — TalentBridge{% endblock %}
+{% block content %}
+<div class="container" style="max-width:760px">
+  <div class="page-header">
+    <h1>Post a New Job</h1>
+    <p>Fill in the details to attract the right candidates</p>
+  </div>
+  <form method="post">
+    <div class="card" style="margin-bottom:1.5rem">
+      <h3 style="font-family:'Syne',sans-serif;font-size:1rem;margin-bottom:1rem;padding-bottom:.6rem;border-bottom:1px solid var(--border)"><i class="fas fa-briefcase" style="color:var(--accent)"></i> Basic Information</h3>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Job Title *</label>
+          <input name="title" placeholder="e.g. Senior Python Developer" required>
+        </div>
+        <div class="form-group">
+          <label>Company Name *</label>
+          <input name="company" placeholder="Your company name" required>
+        </div>
+        <div class="form-group">
+          <label>Location *</label>
+          <input name="location" placeholder="City, Country or Remote" required>
+        </div>
+        <div class="form-group">
+          <label>Job Type *</label>
+          <select name="job_type" required>
+            <option value="">Select type</option>
+            {% for t in ['Full-Time','Part-Time','Remote','Contract','Internship'] %}
+            <option value="{{ t }}">{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Salary / Range</label>
+          <input name="salary" placeholder="e.g. $80,000 - $100,000">
+        </div>
+        <div class="form-group">
+          <label>Application Deadline</label>
+          <input name="deadline" type="date">
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1.5rem">
+      <h3 style="font-family:'Syne',sans-serif;font-size:1rem;margin-bottom:1rem;padding-bottom:.6rem;border-bottom:1px solid var(--border)"><i class="fas fa-align-left" style="color:var(--accent2)"></i> Job Details</h3>
+      <div class="form-group">
+        <label>Job Description *</label>
+        <textarea name="description" rows="5" placeholder="Describe the role, responsibilities, team..." required></textarea>
+      </div>
+      <div class="form-group">
+        <label>Requirements</label>
+        <textarea name="requirements" rows="4" placeholder="List required skills, experience, education..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Benefits</label>
+        <textarea name="benefits" rows="3" placeholder="Health insurance, equity, remote work, etc."></textarea>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:1rem">
+      <button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane"></i> Post Job</button>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

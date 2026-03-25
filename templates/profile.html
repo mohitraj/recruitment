@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}My Profile — TalentBridge{% endblock %}
+{% block extra_css %}
+<style>
+.profile-layout { display:grid; grid-template-columns:280px 1fr; gap:2rem; align-items:start; }
+.profile-sidebar { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.5rem; text-align:center; position:sticky; top:80px; }
+.avatar-lg { width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-family:'Syne',sans-serif; font-size:2rem; font-weight:700; margin:0 auto 1rem; }
+.section-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.5rem; margin-bottom:1.5rem; }
+.section-card h3 { font-size:1rem; font-weight:700; margin-bottom:1rem; padding-bottom:.6rem; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:.5rem; }
+@media(max-width:768px) { .profile-layout { grid-template-columns:1fr; } .profile-sidebar { position:static; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <h1>My Profile</h1>
+    <p>Build a strong profile to attract employers</p>
+  </div>
+
+  <form method="post">
+  <div class="profile-layout">
+    <div class="profile-sidebar">
+      <div class="avatar-lg">{{ session.username[0].upper() }}</div>
+      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem">{{ profile.full_name if profile and profile.full_name else session.username }}</div>
+      <div style="color:var(--muted);font-size:.85rem;margin-bottom:1rem">{{ profile.location if profile and profile.location else 'No location set' }}</div>
+      {% if profile and profile.skills %}
+      <div style="margin-bottom:1rem">
+        {% for s in profile.skills.split(',')[:5] %}
+        <span style="display:inline-block;margin:.2rem;padding:3px 10px;background:rgba(108,99,255,0.1);color:var(--accent);border-radius:20px;font-size:.78rem">{{ s.strip() }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <button class="btn btn-primary" style="width:100%;justify-content:center" type="submit"><i class="fas fa-save"></i> Save Profile</button>
+    </div>
+
+    <div>
+      <div class="section-card">
+        <h3><i class="fas fa-user" style="color:var(--accent)"></i> Personal Information</h3>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" name="full_name" value="{{ profile.full_name if profile else '' }}" placeholder="Your full name">
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" name="email" value="{{ profile.email if profile else '' }}" placeholder="your@email.com">
+          </div>
+          <div class="form-group">
+            <label>Phone</label>
+            <input type="text" name="phone" value="{{ profile.phone if profile else '' }}" placeholder="+1 234 567 8900">
+          </div>
+          <div class="form-group">
+            <label>Location</label>
+            <input type="text" name="location" value="{{ profile.location if profile else '' }}" placeholder="City, Country">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Professional Bio</label>
+          <textarea name="bio" rows="3" placeholder="Write a short bio about yourself...">{{ profile.bio if profile else '' }}</textarea>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h3><i class="fas fa-tools" style="color:var(--accent3)"></i> Skills & Expertise</h3>
+        <div class="form-group">
+          <label>Skills <small style="color:var(--muted)">(comma-separated)</small></label>
+          <input type="text" name="skills" value="{{ profile.skills if profile else '' }}" placeholder="Python, Flask, SQL, React...">
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h3><i class="fas fa-briefcase" style="color:var(--accent2)"></i> Experience</h3>
+        <div class="form-group">
+          <label>Work Experience</label>
+          <textarea name="experience" rows="4" placeholder="Describe your work experience...">{{ profile.experience if profile else '' }}</textarea>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h3><i class="fas fa-graduation-cap" style="color:#ffd166"></i> Education</h3>
+        <div class="form-group">
+          <label>Education Background</label>
+          <textarea name="education" rows="3" placeholder="Your degrees, certifications...">{{ profile.education if profile else '' }}</textarea>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h3><i class="fas fa-link" style="color:#6bbfff"></i> Online Presence</h3>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>LinkedIn URL</label>
+            <input type="url" name="linkedin" value="{{ profile.linkedin if profile else '' }}" placeholder="https://linkedin.com/in/...">
+          </div>
+          <div class="form-group">
+            <label>Portfolio / Website</label>
+            <input type="url" name="portfolio" value="{{ profile.portfolio if profile else '' }}" placeholder="https://yourportfolio.com">
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" style="justify-content:center;padding:12px 32px" type="submit"><i class="fas fa-save"></i> Save Profile</button>
+    </div>
+  </div>
+  </form>
+</div>
+{% endblock %}

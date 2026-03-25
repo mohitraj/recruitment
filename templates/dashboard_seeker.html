@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — TalentBridge{% endblock %}
+{% block extra_css %}
+<style>
+.dash-header { background:linear-gradient(135deg,rgba(108,99,255,0.1),rgba(67,233,123,0.05)); border:1px solid var(--border); border-radius:20px; padding:2rem; margin-bottom:2rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; }
+.dash-user { display:flex; align-items:center; gap:1rem; }
+.avatar { width:56px; height:56px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-family:'Syne',sans-serif; font-size:1.3rem; font-weight:700; flex-shrink:0; }
+.stat-mini { background:var(--surface2); border-radius:10px; padding:.8rem 1.2rem; text-align:center; }
+.stat-mini-num { font-family:'Syne',sans-serif; font-size:1.5rem; font-weight:800; }
+.stat-mini-lbl { color:var(--muted); font-size:.78rem; }
+.app-row { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.2rem; display:flex; align-items:center; gap:1rem; transition:var(--transition); flex-wrap:wrap; }
+.app-row:hover { border-color:rgba(108,99,255,0.3); }
+.app-info { flex:1; min-width:200px; }
+.empty-state { text-align:center; padding:4rem; color:var(--muted); }
+.empty-state i { font-size:3rem; margin-bottom:1rem; opacity:.3; display:block; }
+.profile-alert { background:rgba(255,209,102,0.08); border:1px solid rgba(255,209,102,0.2); border-radius:12px; padding:1rem 1.5rem; display:flex; align-items:center; gap:1rem; margin-bottom:1.5rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dash-header">
+    <div class="dash-user">
+      <div class="avatar">{{ session.username[0].upper() }}</div>
+      <div>
+        <div style="font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Job Seeker</div>
+        <h2 style="font-size:1.3rem;font-weight:700">{{ session.username }}</h2>
+        {% if profile %}<div style="color:var(--muted);font-size:.88rem">{{ profile.full_name or '' }} {% if profile.location %}· {{ profile.location }}{% endif %}</div>{% endif %}
+      </div>
+    </div>
+    <div style="display:flex;gap:1rem;flex-wrap:wrap">
+      <div class="stat-mini"><div class="stat-mini-num">{{ applications|length }}</div><div class="stat-mini-lbl">Applications</div></div>
+      <div class="stat-mini"><div class="stat-mini-num">{{ applications|selectattr('status','eq','shortlisted')|list|length }}</div><div class="stat-mini-lbl">Shortlisted</div></div>
+    </div>
+  </div>
+
+  {% if not profile or not profile.full_name %}
+  <div class="profile-alert">
+    <i class="fas fa-exclamation-triangle" style="color:#ffd166"></i>
+    <div style="flex:1"><strong style="color:#ffd166">Complete your profile</strong><br><span style="color:var(--muted);font-size:.85rem">A complete profile increases your chances of getting noticed.</span></div>
+    <a href="{{ url_for('profile') }}" class="btn btn-sm" style="background:rgba(255,209,102,0.15);color:#ffd166;border:1px solid rgba(255,209,102,0.3)">Update Profile</a>
+  </div>
+  {% endif %}
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem">
+    <div>
+      <h2 style="font-size:1.4rem;font-weight:700">My Applications</h2>
+      <p style="color:var(--muted);font-size:.88rem">Track your job applications</p>
+    </div>
+    <div style="display:flex;gap:.8rem">
+      <a href="{{ url_for('profile') }}" class="btn btn-outline btn-sm"><i class="fas fa-user-edit"></i> Edit Profile</a>
+      <a href="{{ url_for('jobs') }}" class="btn btn-primary btn-sm"><i class="fas fa-search"></i> Find Jobs</a>
+    </div>
+  </div>
+
+  {% if applications %}
+  <div style="display:flex;flex-direction:column;gap:.8rem">
+  {% for app in applications %}
+  <div class="app-row">
+    <div class="app-info">
+      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem">{{ app.title }}</div>
+      <div style="color:var(--accent);font-size:.88rem;font-weight:500">{{ app.company }}</div>
+      <div style="color:var(--muted);font-size:.82rem;margin-top:.3rem">
+        <i class="fas fa-map-marker-alt"></i> {{ app.location }} &nbsp;·&nbsp;
+        <span class="tag tag-{{ app.job_type.lower().replace(' ','-') }}">{{ app.job_type }}</span>
+      </div>
+    </div>
+    <div style="text-align:right">
+      <span class="status status-{{ app.status }}">
+        <i class="fas fa-{% if app.status=='shortlisted' %}star{% elif app.status=='rejected' %}times{% elif app.status=='reviewed' %}eye{% else %}clock{% endif %}"></i>
+        {{ app.status.title() }}
+      </span>
+      <div style="color:var(--muted);font-size:.78rem;margin-top:.4rem">Applied {{ app.applied_at[:10] }}</div>
+    </div>
+    <a href="{{ url_for('job_detail', job_id=app.job_id) }}" class="btn btn-outline btn-sm">View Job</a>
+  </div>
+  {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="fas fa-folder-open"></i>
+    <h3>No applications yet</h3>
+    <p>Start applying to jobs to track them here</p>
+    <a href="{{ url_for('jobs') }}" class="btn btn-primary" style="margin-top:1rem">Browse Jobs</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

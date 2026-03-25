@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Apply — {{ job.title }}{% endblock %}
+{% block content %}
+<div class="container" style="max-width:640px">
+  <div style="margin-bottom:1.5rem">
+    <a href="{{ url_for('job_detail', job_id=job.id) }}" style="color:var(--muted);font-size:.9rem"><i class="fas fa-arrow-left"></i> Back to Job</a>
+  </div>
+
+  <div class="card" style="margin-bottom:1.5rem;background:linear-gradient(135deg,rgba(108,99,255,0.08),rgba(255,101,132,0.04))">
+    <div style="font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.4rem">Applying to</div>
+    <h2 style="font-size:1.4rem;font-weight:800;margin-bottom:.3rem">{{ job.title }}</h2>
+    <div style="color:var(--accent);font-weight:500">{{ job.company }}</div>
+    <div style="color:var(--muted);font-size:.85rem;margin-top:.5rem">
+      <i class="fas fa-map-marker-alt"></i> {{ job.location }} &nbsp;·&nbsp;
+      <span class="tag tag-{{ job.job_type.lower().replace(' ','-') }}">{{ job.job_type }}</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="font-family:'Syne',sans-serif;font-size:1rem;margin-bottom:1rem;padding-bottom:.6rem;border-bottom:1px solid var(--border)">
+      <i class="fas fa-paper-plane" style="color:var(--accent)"></i> Your Application
+    </h3>
+    <form method="post">
+      <div class="form-group">
+        <label>Cover Letter <small style="color:var(--muted)">(optional but recommended)</small></label>
+        <textarea name="cover_letter" rows="7" placeholder="Introduce yourself. Why are you a great fit for this role? What makes you stand out?"></textarea>
+      </div>
+      <div style="background:rgba(108,99,255,0.05);border:1px solid rgba(108,99,255,0.15);border-radius:10px;padding:1rem;margin-bottom:1.2rem;font-size:.85rem;color:var(--muted)">
+        <i class="fas fa-info-circle" style="color:var(--accent)"></i>
+        Your profile information will be shared with the employer.
+        <a href="{{ url_for('profile') }}" style="color:var(--accent)">Update profile</a>
+      </div>
+      <div style="display:flex;gap:1rem">
+        <button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane"></i> Submit Application</button>
+        <a href="{{ url_for('job_detail', job_id=job.id) }}" class="btn btn-outline">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
