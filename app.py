@@ -100,6 +100,19 @@ def role_required(role):
         return decorated
     return decorator
 
+def admin_required(f):
+    from functools import wraps
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if 'user_id' not in session:
+            flash('Please login to continue.', 'warning')
+            return redirect(url_for('login'))
+        if session.get('role') != 'admin':
+            flash('Admin access required.', 'danger')
+            return redirect(url_for('dashboard'))
+        return f(*args, **kwargs)
+    return decorated
+
 # ─── AUTH ────────────────────────────────────────────────────────────────────
 
 @app.route('/')
@@ -165,6 +178,8 @@ def logout():
 @app.route('/dashboard')
 @login_required
 def dashboard():
+    if session['role'] == 'admin':
+        return redirect(url_for('admin_dashboard'))
     db = get_db()
     if session['role'] == 'seeker':
         profile = db.execute('SELECT * FROM profiles WHERE user_id=?', (session['user_id'],)).fetchone()
@@ -352,6 +367,153 @@ def toggle_job(job_id):
         flash('Job status updated.', 'success')
     return redirect(url_for('dashboard'))
 
+# ─── ADMIN ───────────────────────────────────────────────────────────────────
+
+@app.route('/admin')
+@admin_required
+def admin_dashboard():
+    db = get_db()
+    stats = {
+        'total_users':    db.execute('SELECT COUNT(*) FROM users WHERE role != "admin"').fetchone()[0],
+        'total_seekers':  db.execute("SELECT COUNT(*) FROM users WHERE role='seeker'").fetchone()[0],
+        'total_posters':  db.execute("SELECT COUNT(*) FROM users WHERE role='poster'").fetchone()[0],
+        'total_jobs':     db.execute('SELECT COUNT(*) FROM jobs').fetchone()[0],
+        'active_jobs':    db.execute('SELECT COUNT(*) FROM jobs WHERE is_active=1').fetchone()[0],
+        'total_apps':     db.execute('SELECT COUNT(*) FROM applications').fetchone()[0],
+        'pending_apps':   db.execute("SELECT COUNT(*) FROM applications WHERE status='pending'").fetchone()[0],
+    }
+    recent_users = db.execute(
+        "SELECT * FROM users WHERE role != 'admin' ORDER BY created_at DESC LIMIT 5"
+    ).fetchall()
+    recent_jobs = db.execute('''
+        SELECT j.*, u.username as poster_name,
+               (SELECT COUNT(*) FROM applications a WHERE a.job_id=j.id) as app_count
+        FROM jobs j JOIN users u ON j.poster_id=u.id
+        ORDER BY j.created_at DESC LIMIT 5
+    ''').fetchall()
+    return render_template('admin_dashboard.html', stats=stats,
+                           recent_users=recent_users, recent_jobs=recent_jobs)
+
+@app.route('/admin/users')
+@admin_required
+def admin_users():
+    db = get_db()
+    search = request.args.get('search', '')
+    role_filter = request.args.get('role', '')
+    query = "SELECT u.*, (SELECT COUNT(*) FROM applications WHERE applicant_id=u.id) as app_count, (SELECT COUNT(*) FROM jobs WHERE poster_id=u.id) as job_count FROM users u WHERE u.role != 'admin'"
+    params = []
+    if search:
+        query += ' AND (u.username LIKE ?)'
+        params.append(f'%{search}%')
+    if role_filter:
+        query += ' AND u.role=?'
+        params.append(role_filter)
+    query += ' ORDER BY u.created_at DESC'
+    users = db.execute(query, params).fetchall()
+    return render_template('admin_users.html', users=users, search=search, role_filter=role_filter)
+
+@app.route('/admin/users/<int:user_id>/delete', methods=['POST'])
+@admin_required
+def admin_delete_user(user_id):
+    db = get_db()
+    user = db.execute('SELECT * FROM users WHERE id=? AND role != "admin"', (user_id,)).fetchone()
+    if not user:
+        flash('User not found.', 'danger')
+        return redirect(url_for('admin_users'))
+    db.execute('DELETE FROM applications WHERE applicant_id=?', (user_id,))
+    db.execute('DELETE FROM applications WHERE job_id IN (SELECT id FROM jobs WHERE poster_id=?)', (user_id,))
+    db.execute('DELETE FROM jobs WHERE poster_id=?', (user_id,))
+    db.execute('DELETE FROM profiles WHERE user_id=?', (user_id,))
+    db.execute('DELETE FROM users WHERE id=?', (user_id,))
+    db.commit()
+    flash(f'User "{user["username"]}" and all their data deleted.', 'success')
+    return redirect(url_for('admin_users'))
+
+@app.route('/admin/jobs')
+@admin_required
+def admin_jobs():
+    db = get_db()
+    search = request.args.get('search', '')
+    status_filter = request.args.get('status', '')
+    query = '''SELECT j.*, u.username as poster_name,
+               (SELECT COUNT(*) FROM applications a WHERE a.job_id=j.id) as app_count
+               FROM jobs j JOIN users u ON j.poster_id=u.id WHERE 1=1'''
+    params = []
+    if search:
+        query += ' AND (j.title LIKE ? OR j.company LIKE ?)'
+        params += [f'%{search}%', f'%{search}%']
+    if status_filter == 'active':
+        query += ' AND j.is_active=1'
+    elif status_filter == 'inactive':
+        query += ' AND j.is_active=0'
+    query += ' ORDER BY j.created_at DESC'
+    job_list = db.execute(query, params).fetchall()
+    return render_template('admin_jobs.html', jobs=job_list, search=search, status_filter=status_filter)
+
+@app.route('/admin/jobs/<int:job_id>/delete', methods=['POST'])
+@admin_required
+def admin_delete_job(job_id):
+    db = get_db()
+    job = db.execute('SELECT * FROM jobs WHERE id=?', (job_id,)).fetchone()
+    if not job:
+        flash('Job not found.', 'danger')
+        return redirect(url_for('admin_jobs'))
+    db.execute('DELETE FROM applications WHERE job_id=?', (job_id,))
+    db.execute('DELETE FROM jobs WHERE id=?', (job_id,))
+    db.commit()
+    flash(f'Job "{job["title"]}" deleted.', 'success')
+    return redirect(url_for('admin_jobs'))
+
+@app.route('/admin/jobs/<int:job_id>/toggle', methods=['POST'])
+@admin_required
+def admin_toggle_job(job_id):
+    db = get_db()
+    job = db.execute('SELECT is_active FROM jobs WHERE id=?', (job_id,)).fetchone()
+    if job:
+        db.execute('UPDATE jobs SET is_active=? WHERE id=?', (0 if job['is_active'] else 1, job_id))
+        db.commit()
+        flash('Job status updated.', 'success')
+    return redirect(url_for('admin_jobs'))
+
+@app.route('/admin/applications')
+@admin_required
+def admin_applications():
+    db = get_db()
+    status_filter = request.args.get('status', '')
+    query = '''SELECT a.*, u.username as applicant_name, j.title as job_title,
+               j.company, pu.username as poster_name
+               FROM applications a
+               JOIN users u ON a.applicant_id=u.id
+               JOIN jobs j ON a.job_id=j.id
+               JOIN users pu ON j.poster_id=pu.id
+               WHERE 1=1'''
+    params = []
+    if status_filter:
+        query += ' AND a.status=?'
+        params.append(status_filter)
+    query += ' ORDER BY a.applied_at DESC'
+    apps = db.execute(query, params).fetchall()
+    return render_template('admin_applications.html', applications=apps, status_filter=status_filter)
+
+@app.route('/admin/applications/<int:app_id>/delete', methods=['POST'])
+@admin_required
+def admin_delete_application(app_id):
+    db = get_db()
+    db.execute('DELETE FROM applications WHERE id=?', (app_id,))
+    db.commit()
+    flash('Application deleted.', 'success')
+    return redirect(request.referrer or url_for('admin_applications'))
+
 if __name__ == '__main__':
     init_db()
-    app.run(debug=True, host="0.0.0.0")
+    # Create default admin account
+    with app.app_context():
+        db = get_db()
+        from werkzeug.security import generate_password_hash
+        existing = db.execute("SELECT id FROM users WHERE username='admin'").fetchone()
+        if not existing:
+            db.execute('INSERT INTO users (username, password, role) VALUES (?,?,?)',
+                       ('admin', generate_password_hash('admin123'), 'admin'))
+            db.commit()
+            print('✓ Admin account created: username=admin, password=admin123')
+    app.run(debug=True,host="0.0.0.0")

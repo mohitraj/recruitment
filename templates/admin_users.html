@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Manage Users — Admin{% endblock %}
+{% block extra_css %}
+<style>
+.admin-layout { display:grid; grid-template-columns:220px 1fr; gap:0; min-height:calc(100vh - 64px); }
+.admin-sidebar { background:var(--surface); border-right:1px solid var(--border); padding:1.5rem 0; position:sticky; top:64px; height:calc(100vh - 64px); overflow-y:auto; }
+.admin-sidebar .logo-mini { padding:0 1.2rem 1.2rem; border-bottom:1px solid var(--border); margin-bottom:1rem; }
+.admin-sidebar .logo-mini span { font-family:'Syne',sans-serif; font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--muted); }
+.nav-item { display:flex; align-items:center; gap:.7rem; padding:.6rem 1.2rem; color:var(--muted); font-size:.88rem; font-weight:500; transition:var(--transition); cursor:pointer; border-left:3px solid transparent; }
+.nav-item:hover, .nav-item.active { color:var(--text); background:rgba(108,99,255,0.08); border-left-color:var(--accent); }
+.nav-item i { width:16px; text-align:center; }
+.nav-section { font-size:.72rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; padding:.8rem 1.2rem .3rem; }
+.admin-main { padding:2rem; overflow-x:hidden; }
+.table-wrap { background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+table { width:100%; border-collapse:collapse; }
+th { background:var(--surface2); padding:.7rem 1rem; text-align:left; font-size:.78rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; border-bottom:1px solid var(--border); }
+td { padding:.75rem 1rem; border-bottom:1px solid rgba(255,255,255,.04); font-size:.875rem; vertical-align:middle; }
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:rgba(108,99,255,.04); }
+.filter-bar { display:flex; gap:1rem; margin-bottom:1.5rem; flex-wrap:wrap; align-items:center; }
+.filter-bar input, .filter-bar select { width:auto; flex:1; min-width:160px; max-width:280px; }
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:500; align-items:center; justify-content:center; }
+.modal-overlay.show { display:flex; }
+.modal { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:2rem; max-width:400px; width:90%; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="admin-layout">
+  <div class="admin-sidebar">
+    <div class="logo-mini"><span>⚡ Admin Panel</span></div>
+    <div class="nav-section">Overview</div>
+    <a href="{{ url_for('admin_dashboard') }}" class="nav-item"><i class="fas fa-th-large"></i> Dashboard</a>
+    <div class="nav-section">Management</div>
+    <a href="{{ url_for('admin_users') }}" class="nav-item active"><i class="fas fa-users"></i> All Users</a>
+    <a href="{{ url_for('admin_jobs') }}" class="nav-item"><i class="fas fa-briefcase"></i> All Jobs</a>
+    <a href="{{ url_for('admin_applications') }}" class="nav-item"><i class="fas fa-file-alt"></i> Applications</a>
+    <div class="nav-section">Account</div>
+    <a href="{{ url_for('index') }}" class="nav-item"><i class="fas fa-globe"></i> View Site</a>
+    <a href="{{ url_for('logout') }}" class="nav-item"><i class="fas fa-sign-out-alt"></i> Logout</a>
+  </div>
+
+  <div class="admin-main">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem">
+      <div>
+        <h1 style="font-size:1.6rem;font-weight:800">All Users</h1>
+        <p style="color:var(--muted)">{{ users|length }} user{{ 's' if users|length != 1 }} found</p>
+      </div>
+    </div>
+
+    <form class="filter-bar" method="get">
+      <input name="search" value="{{ search }}" placeholder="Search username...">
+      <select name="role">
+        <option value="">All Roles</option>
+        <option value="seeker" {{ 'selected' if role_filter=='seeker' }}>Seekers</option>
+        <option value="poster" {{ 'selected' if role_filter=='poster' }}>Posters</option>
+      </select>
+      <button class="btn btn-primary btn-sm" type="submit"><i class="fas fa-search"></i> Filter</button>
+      {% if search or role_filter %}<a href="{{ url_for('admin_users') }}" class="btn btn-outline btn-sm">Clear</a>{% endif %}
+    </form>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Username</th><th>Role</th>
+            <th>Jobs Posted</th><th>Applications</th><th>Joined</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for u in users %}
+        <tr>
+          <td style="color:var(--muted)">#{{ u.id }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:.6rem">
+              <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;flex-shrink:0">{{ u.username[0].upper() }}</div>
+              <strong>{{ u.username }}</strong>
+            </div>
+          </td>
+          <td><span class="badge-role badge-{{ u.role }}">{{ u.role.title() }}</span></td>
+          <td style="text-align:center">
+            {% if u.role == 'poster' %}
+              <a href="{{ url_for('admin_jobs') }}" style="color:var(--accent)">{{ u.job_count }}</a>
+            {% else %}—{% endif %}
+          </td>
+          <td style="text-align:center">
+            {% if u.role == 'seeker' %}
+              <span style="color:var(--accent3)">{{ u.app_count }}</span>
+            {% else %}—{% endif %}
+          </td>
+          <td style="color:var(--muted)">{{ u.created_at[:10] }}</td>
+          <td>
+            <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+              <a href="{{ url_for('view_profile', user_id=u.id) }}" class="btn btn-outline btn-sm" title="View Profile"><i class="fas fa-eye"></i></a>
+              <button onclick="confirmDelete('{{ url_for('admin_delete_user', user_id=u.id) }}', '{{ u.username }}')" class="btn btn-danger btn-sm" title="Delete User"><i class="fas fa-trash"></i></button>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center;padding:3rem;color:var(--muted)"><i class="fas fa-users" style="display:block;font-size:2rem;opacity:.3;margin-bottom:.8rem"></i>No users found</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal">
+    <h3 style="font-size:1.2rem;font-weight:700;margin-bottom:.5rem"><i class="fas fa-exclamation-triangle" style="color:var(--accent2)"></i> Confirm Delete</h3>
+    <p style="color:var(--muted);margin-bottom:1.5rem">Delete user <strong id="deleteTarget"></strong>? This will also remove all their jobs and applications. This cannot be undone.</p>
+    <form id="deleteForm" method="post">
+      <div style="display:flex;gap:.8rem">
+        <button class="btn btn-danger" type="submit"><i class="fas fa-trash"></i> Delete</button>
+        <button class="btn btn-outline" type="button" onclick="closeModal()">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+function confirmDelete(url, name) {
+  document.getElementById('deleteForm').action = url;
+  document.getElementById('deleteTarget').textContent = name;
+  document.getElementById('deleteModal').classList.add('show');
+}
+function closeModal() { document.getElementById('deleteModal').classList.remove('show'); }
+document.getElementById('deleteModal').addEventListener('click', function(e){ if(e.target===this) closeModal(); });
+</script>
+{% endblock %}
